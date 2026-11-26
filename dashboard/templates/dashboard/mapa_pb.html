@@ -1,0 +1,245 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Mapa de Calor dos Acidentes na Paraíba (PB) — Datatran 2026{% endblock %}
+
+{% block content %}
+<!-- BARRA DE FILTROS ESPECÍFICOS DA PARAÍBA -->
+<section class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 sm:p-6 mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-red-50 text-pmpb-red rounded-xl">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Filtros Geográficos e Circunstanciais — Paraíba (PB)</h2>
+                <p class="text-xs text-slate-500">Refine a mancha térmica combinando severidade, rodovias federais, municípios e iluminação.</p>
+            </div>
+        </div>
+
+        <div class="text-xs text-slate-600 font-semibold bg-slate-50 px-3.5 py-1.5 rounded-lg border border-slate-200/70 inline-flex items-center gap-2 self-start sm:self-auto">
+            <span class="inline-block w-2 h-2 rounded-full bg-pmpb-red"></span>
+            <span>Acidentes na PB: <strong class="text-slate-900">{{ total_acidentes_pb_fmt }}</strong></span>
+        </div>
+    </div>
+
+    <form method="GET" action="{% url 'dashboard:mapa_pb' %}" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <!-- Filtro Gravidade -->
+        <div class="lg:col-span-3">
+            <label for="gravidade" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                Gravidade / Ocorrência
+            </label>
+            <div class="relative">
+                <select id="gravidade" name="gravidade" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-pmpb-red focus:border-pmpb-red transition-colors shadow-sm appearance-none cursor-pointer">
+                    {% for opc in gravidade_opcoes %}
+                        <option value="{{ opc }}" {% if opc == selected_gravidade %}selected{% endif %}>
+                            {% if opc == 'Todos' %}Todas as Gravidades{% else %}{{ opc }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtro Rodovia BR -->
+        <div class="lg:col-span-2">
+            <label for="br" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                Rodovia (BR)
+            </label>
+            <div class="relative">
+                <select id="br" name="br" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-pmpb-red focus:border-pmpb-red transition-colors shadow-sm appearance-none cursor-pointer">
+                    {% for br_opc in brs %}
+                        <option value="{{ br_opc }}" {% if br_opc == selected_br %}selected{% endif %}>
+                            {% if br_opc == 'Todos' %}Todas as BRs{% else %}{{ br_opc }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtro Município -->
+        <div class="lg:col-span-3">
+            <label for="municipio" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                Município da Paraíba
+            </label>
+            <div class="relative">
+                <select id="municipio" name="municipio" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-pmpb-red focus:border-pmpb-red transition-colors shadow-sm appearance-none cursor-pointer">
+                    {% for muni in municipios %}
+                        <option value="{{ muni }}" {% if muni == selected_municipio %}selected{% endif %}>
+                            {% if muni == 'Todos' %}Todos os Municípios da PB{% else %}{{ muni|title }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtro Fase do Dia -->
+        <div class="lg:col-span-2">
+            <label for="fase_dia" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                Fase do Dia
+            </label>
+            <div class="relative">
+                <select id="fase_dia" name="fase_dia" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-pmpb-red focus:border-pmpb-red transition-colors shadow-sm appearance-none cursor-pointer">
+                    {% for fase in fases_dia %}
+                        <option value="{{ fase }}" {% if fase == selected_fase %}selected{% endif %}>
+                            {% if fase == 'Todos' %}Todas as Fases{% else %}{{ fase }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="lg:col-span-2 flex items-center gap-2">
+            <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-pmpb-red hover:bg-red-700 active:bg-red-800 text-white text-sm font-semibold py-2.5 px-4 rounded-lg shadow-sm transition-colors duration-150">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                Filtrar
+            </button>
+            {% if selected_gravidade != 'Todos' or selected_br != 'Todos' or selected_municipio != 'Todos' or selected_fase != 'Todos' %}
+                <a href="{% url 'dashboard:mapa_pb' %}" class="inline-flex items-center justify-center p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-300 transition-colors duration-150" title="Limpar Filtros">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- 3 CARTÕES DE KPIS DINÂMICOS NA PARAÍBA -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+    <!-- KPI 1: Total de Acidentes Filtrados na PB -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-red p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total de Acidentes na PB</span>
+            <span class="p-2 bg-red-50 text-pmpb-red rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ total_acidentes_pb_fmt }}</div>
+            <div class="mt-1 flex items-center text-xs text-slate-500 font-medium">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-pmpb-red mr-1.5"></span>
+                Ocorrências georreferenciadas na Paraíba
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 2: Total de Feridos na PB -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-gold p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total de Feridos na PB</span>
+            <span class="p-2 bg-amber-50 text-pmpb-gold rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ total_feridos_pb_fmt }}</div>
+            <div class="mt-1 flex items-center text-xs text-pmpb-gold font-semibold">
+                <span>{{ total_feridos_graves_pb_fmt }} graves</span>
+                <span class="mx-1">•</span>
+                <span>{{ total_feridos_leves_pb_fmt }} leves</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 3: Total de Óbitos na PB -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-black p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total de Óbitos na PB</span>
+            <span class="p-2 bg-slate-100 text-pmpb-black rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ total_mortos_pb_fmt }}</div>
+            <div class="mt-1 flex items-center text-xs text-pmpb-red font-semibold">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-pmpb-red mr-1.5"></span>
+                Taxa de letalidade local: {{ taxa_letalidade_pb_fmt }}
+            </div>
+        </div>
+    </div>
+</section>
+
+{% if total_acidentes_pb_fmt == '0' %}
+<div class="p-4 mb-6 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm flex items-center gap-2">
+    <svg class="w-5 h-5 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+    </svg>
+    <span>Nenhum acidente encontrado para os filtros selecionados na Paraíba. O mapa abaixo permanece centralizado no estado para referência.</span>
+</div>
+{% endif %}
+
+<!-- CARD DO MAPA DE CALOR INTERATIVO EM DESTAQUE -->
+<section class="bg-white rounded-xl shadow-sm border border-slate-200/90 overflow-hidden mb-8">
+    <div class="px-6 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-gradient-to-r from-slate-50 to-white">
+        <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span class="p-1.5 bg-red-100 text-pmpb-red rounded-lg inline-flex">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+                    </svg>
+                </span>
+                Mapa de Calor dos Acidentes — Paraíba (PB)
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+                Mapeamento por densidade de calor com base nas coordenadas geográficas oficiais da Polícia Rodoviária Federal
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold px-2.5 py-1 bg-red-50 text-pmpb-red border border-red-200 rounded-md">
+                Raio Térmico: 15px
+            </span>
+            <span class="text-xs font-medium px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-md hidden sm:inline-block">
+                Carto Positron
+            </span>
+        </div>
+    </div>
+
+    <!-- Container do Mapa com altura mínima de 600px -->
+    <div class="w-full min-h-[600px] overflow-hidden bg-slate-100">
+        {{ chart_mapa|safe }}
+    </div>
+
+    <!-- Rodapé explicativo do mapa -->
+    <div class="px-6 py-3.5 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs text-slate-600 gap-2">
+        <div class="flex items-center gap-2">
+            <span class="inline-block w-3 h-3 rounded-full bg-gradient-to-r from-pmpb-yellow via-amber-500 to-pmpb-red"></span>
+            <span><strong>Intensidade de Calor:</strong> Amarelo (baixa concentração) → Laranja → Vermelho PMPB (crítica).</span>
+        </div>
+        <div class="text-slate-500">
+            Passe o cursor sobre os pontos para visualizar Município, Rodovia, Tipo de Acidente e Vítimas.
+        </div>
+    </div>
+</section>
+{% endblock %}

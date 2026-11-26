@@ -1,0 +1,244 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Visão Geral — Painel Estratégico PMPB / APMCB{% endblock %}
+
+{% block content %}
+<!-- BARRA DE FILTROS LIMPA (UF) -->
+<section class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 sm:p-6 mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-red-50 text-pmpb-red rounded-xl">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Filtro de Abrangência Territorial</h2>
+                <p class="text-xs text-slate-500">Selecione uma Unidade Federativa para contextualizar a Visão Geral ou mantenha todos os estados.</p>
+            </div>
+        </div>
+
+        <div class="text-xs text-slate-600 font-semibold bg-slate-50 px-3.5 py-1.5 rounded-lg border border-slate-200/70 inline-flex items-center gap-2 self-start sm:self-auto">
+            <span class="inline-block w-2 h-2 rounded-full bg-pmpb-red"></span>
+            <span>Total Filtrado: <strong class="text-slate-900">{{ total_acidentes_fmt }}</strong> ocorrências</span>
+        </div>
+    </div>
+
+    <form method="GET" action="{% url 'dashboard:index' %}" class="mt-4 flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+        <div class="flex-1 max-w-md">
+            <label for="uf" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                Unidade Federativa (UF)
+            </label>
+            <div class="relative">
+                <select id="uf" name="uf" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-pmpb-red focus:border-pmpb-red transition-colors shadow-sm appearance-none cursor-pointer">
+                    {% for uf_option in ufs %}
+                        <option value="{{ uf_option }}" {% if uf_option == selected_uf %}selected{% endif %}>
+                            {% if uf_option == 'Todos' %}Todos os Estados (Território Nacional){% else %}{{ uf_option }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 bg-pmpb-red hover:bg-red-700 text-white text-sm font-semibold py-2.5 px-5 rounded-lg shadow-sm transition-colors duration-150">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                Aplicar Filtro
+            </button>
+            {% if selected_uf != 'Todos' %}
+                <a href="{% url 'dashboard:index' %}" class="inline-flex items-center justify-center px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-300 text-sm font-semibold transition-colors duration-150">
+                    Limpar
+                </a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- 4 CARTÕES DE KPIS GERAIS -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+    <!-- KPI 1: Total de Acidentes -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-red p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total de Acidentes</span>
+            <span class="p-2 bg-red-50 text-pmpb-red rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ total_acidentes_fmt }}</div>
+            <div class="mt-1 flex items-center text-xs text-slate-500 font-medium">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-pmpb-red mr-1.5"></span>
+                Base oficial PRF 2026
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 2: Total de Feridos -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-gold p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total de Feridos</span>
+            <span class="p-2 bg-yellow-50 text-pmpb-gold rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ total_feridos_fmt }}</div>
+            <div class="mt-1 flex items-center text-xs text-pmpb-gold font-medium">
+                <span>{{ total_feridos_graves_fmt }} graves</span>
+                <span class="mx-1">•</span>
+                <span>{{ total_feridos_leves_fmt }} leves</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 3: Total de Óbitos -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-black p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total de Óbitos</span>
+            <span class="p-2 bg-slate-100 text-pmpb-black rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ total_mortos_fmt }}</div>
+            <div class="mt-1 flex items-center text-xs text-slate-500 font-medium">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-pmpb-black mr-1.5"></span>
+                {{ total_ilesos_fmt }} vítimas saíram ilesas
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 4: Índice de Letalidade -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-gray-dark p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Índice de Letalidade</span>
+            <span class="p-2 bg-slate-100 text-pmpb-gray-dark rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ taxa_letalidade_fmt }}</div>
+            <div class="mt-1 text-xs text-slate-500 font-medium">
+                Percentual de óbitos por acidente
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- GRADE COM OS 2 GRÁFICOS (LINHAS/ÁREA + ROSCA DE GRAVIDADE) -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+    <!-- Gráfico 1: Evolução Temporal -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-pmpb-red"></span>
+                    Evolução Temporal das Ocorrências
+                </h3>
+                <p class="text-xs text-slate-500">Acompanhamento diário do volume de acidentes ao longo do ano</p>
+            </div>
+            <span class="px-2 py-0.5 text-[10px] font-semibold bg-red-50 text-pmpb-red rounded border border-red-200">
+                Série Diária
+            </span>
+        </div>
+        <div class="w-full overflow-hidden">
+            {{ chart_time|safe }}
+        </div>
+    </div>
+
+    <!-- Gráfico 2: Distribuição por Classificação de Gravidade (Rosca) -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-pmpb-gold"></span>
+                    Distribuição por Classificação de Gravidade
+                </h3>
+                <p class="text-xs text-slate-500">Proporção entre acidentes com feridos, com óbitos e sem vítimas</p>
+            </div>
+            <span class="px-2 py-0.5 text-[10px] font-semibold bg-yellow-50 text-pmpb-gold rounded border border-yellow-300">
+                Severidade
+            </span>
+        </div>
+        <div class="w-full overflow-hidden">
+            {{ chart_gravidade_donut|safe }}
+        </div>
+    </div>
+</section>
+
+<!-- RESUMO EXECUTIVO ESTRATÉGICO -->
+<section class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-6 mb-8">
+    <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+        <div class="flex items-center gap-2.5">
+            <div class="p-2 bg-red-50 text-pmpb-red rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-slate-900">Resumo Executivo e Destaques Estratégicos</h3>
+                <p class="text-xs text-slate-500">Síntese dos principais indicadores operacionais com base nos filtros vigentes</p>
+            </div>
+        </div>
+        <span class="text-xs font-semibold px-3 py-1 bg-red-50 text-pmpb-red rounded-lg border border-red-200 hidden sm:inline-block">
+            Inteligência de Dados
+        </span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Card Resumo 1 -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Impacto Humano Total</div>
+            <div class="text-2xl font-black text-slate-900">{{ resumo_executivo.total_pessoas }}</div>
+            <p class="text-xs text-slate-600 mt-1">
+                Pessoas diretamente envolvidas nos acidentes registrados no período analisado.
+            </p>
+        </div>
+
+        <!-- Card Resumo 2 -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Acidentes com Vítimas</div>
+            <div class="text-2xl font-black text-pmpb-red">{{ resumo_executivo.acidentes_com_vitimas }}</div>
+            <p class="text-xs text-slate-600 mt-1">
+                Representa <strong class="font-bold text-slate-900">{{ resumo_executivo.pct_com_vitimas }}</strong> de todos os acidentes registrados sob os filtros selecionados.
+            </p>
+        </div>
+
+        <!-- Card Resumo 3 -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Focos de Atenção Operacional</div>
+            <div class="text-sm font-bold text-slate-800 space-y-1">
+                <div>UF com Mais Ocorrências: <span class="text-pmpb-red">{{ resumo_executivo.top_uf }}</span></div>
+                <div>Município Líder: <span class="text-pmpb-red">{{ resumo_executivo.top_municipio }}</span></div>
+                <div>Rodovia Predominante: <span class="text-pmpb-red">{{ resumo_executivo.top_br }}</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recomendações Estratégicas -->
+    <div class="mt-6 p-4 bg-red-50/70 border border-red-200/80 rounded-xl flex items-start gap-3">
+        <svg class="w-5 h-5 text-pmpb-red mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <div class="text-xs sm:text-sm text-pmpb-black leading-relaxed">
+            <strong>Recomendação Operacional:</strong> A alta concentração de acidentes com vítimas recomenda reforço contínuo no policiamento ostensivo e fiscalização de velocidade nos trechos de maior fluxo, especialmente nos municípios e rodovias indicados nos módulos de <em>Análise Geográfica</em> e <em>Causas &amp; Severidade</em>.
+        </div>
+    </div>
+</section>
+{% endblock %}

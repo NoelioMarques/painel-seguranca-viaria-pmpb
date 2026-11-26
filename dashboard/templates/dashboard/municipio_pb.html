@@ -1,0 +1,325 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Raio-X por Município (PB) — PMPB / APMCB{% endblock %}
+
+{% block content %}
+<!-- BARRA DE SELEÇÃO DO MUNICÍPIO DA PARAÍBA -->
+<section class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 sm:p-6 mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-red-50 text-pmpb-red rounded-xl">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Dossiê Estratégico Municipal — Paraíba (PB)</h2>
+                <p class="text-xs text-slate-500">Diagnóstico aprofundado por município para subsidiar Comandantes de Batalhão e Companhias de Área.</p>
+            </div>
+        </div>
+
+        <div class="text-xs text-slate-600 font-semibold bg-slate-50 px-3.5 py-1.5 rounded-lg border border-slate-200/70 inline-flex items-center gap-2 self-start sm:self-auto">
+            <span class="inline-block w-2 h-2 rounded-full bg-pmpb-red"></span>
+            <span>Município em Análise: <strong class="text-slate-900">{{ selected_municipio|title }}</strong></span>
+        </div>
+    </div>
+
+    <form method="GET" action="{% url 'dashboard:municipio_pb' %}" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <!-- Seletor de Município da PB -->
+        <div class="lg:col-span-6">
+            <label for="municipio" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                Município da Paraíba (67 Mapeados)
+            </label>
+            <div class="relative">
+                <select id="municipio" name="municipio" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-pmpb-red focus:border-pmpb-red transition-colors shadow-sm appearance-none cursor-pointer">
+                    {% for muni in municipios %}
+                        <option value="{{ muni.id }}" {% if muni.id == selected_municipio %}selected{% endif %}>
+                            {{ muni.nome }} ({{ muni.total }} sinistros)
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seletor de Rodovia BR no Município -->
+        <div class="lg:col-span-3">
+            <label for="br" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                Rodovia Federal
+            </label>
+            <div class="relative">
+                <select id="br" name="br" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-pmpb-red focus:border-pmpb-red transition-colors shadow-sm appearance-none cursor-pointer">
+                    {% for br_opc in brs %}
+                        <option value="{{ br_opc }}" {% if br_opc == selected_br %}selected{% endif %}>
+                            {% if br_opc == 'Todas' %}Todas as BRs do Município{% else %}{{ br_opc }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="lg:col-span-3 flex items-center gap-2">
+            <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-pmpb-red hover:bg-red-700 active:bg-red-800 text-white text-sm font-semibold py-2.5 px-4 rounded-lg shadow-sm transition-colors duration-150">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                Gerar Dossiê
+            </button>
+            {% if selected_municipio != 'JOAO PESSOA' or selected_br != 'Todas' %}
+                <a href="{% url 'dashboard:municipio_pb' %}" class="inline-flex items-center justify-center p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-300 transition-colors duration-150" title="Voltar a João Pessoa">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- CARD INSTITUCIONAL DE JURISDIÇÃO POLICIAL MILITAR -->
+<section class="bg-gradient-to-r from-pmpb-black to-slate-900 rounded-xl shadow-md text-white p-5 sm:p-6 mb-8 border-l-8 border-l-pmpb-red">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-pmpb-gold/20 text-pmpb-gold border border-pmpb-gold/30 rounded">
+                    Circunscrição de Segurança Pública
+                </span>
+                <span class="text-xs text-slate-400 font-medium">Estado da Paraíba</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+                {{ selected_municipio|title }}
+            </h2>
+            <p class="text-xs text-slate-300 mt-1">
+                Unidade Operacional Responsável: <strong class="text-white">{{ batalhao_pm }}</strong> • {{ cpr_pm }}
+            </p>
+        </div>
+
+        <div class="flex items-center gap-3 self-start md:self-auto bg-white/5 border border-white/10 px-4 py-2.5 rounded-xl">
+            <div class="text-right">
+                <div class="text-[10px] uppercase font-bold text-slate-400">Peso no Estado (PB)</div>
+                <div class="text-lg font-extrabold text-pmpb-gold">{{ pct_do_estado_fmt }}</div>
+            </div>
+            <div class="w-px h-8 bg-white/20"></div>
+            <div>
+                <div class="text-[10px] uppercase font-bold text-slate-400">Posição Estadual</div>
+                <div class="text-sm font-bold text-white">{{ muni_ranking_label }}</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4 CARTÕES DE KPIS DO MUNICÍPIO -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+    <!-- KPI 1: Total de Ocorrências no Município -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-red p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Sinistros Locais</span>
+            <span class="p-2 bg-red-50 text-pmpb-red rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ muni_acidentes_fmt }}</div>
+            <div class="mt-1 flex items-center text-xs text-slate-500 font-medium">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-pmpb-red mr-1.5"></span>
+                Acidentes registrados no município
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 2: Vítimas e Letalidade Local -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-black p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Severidade Local</span>
+            <span class="p-2 bg-slate-100 text-pmpb-black rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ muni_mortos_fmt }} óbitos</div>
+            <div class="mt-1 text-xs text-pmpb-red font-semibold">
+                {{ muni_feridos_fmt }} feridos • Letalidade: {{ muni_letalidade_fmt }}
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 3: Rodovia Principal -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-gold p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Rodovia Mais Demandada</span>
+            <span class="p-2 bg-amber-50 text-pmpb-gold rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ br_principal_label }}</div>
+            <div class="mt-1 flex items-center text-xs text-pmpb-gold font-semibold">
+                Concentra {{ br_principal_pct_fmt }} dos sinistros locais
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 4: KM Mais Crítico -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-gray-dark p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Ponto KM Mais Perigoso</span>
+            <span class="p-2 bg-slate-100 text-pmpb-gray-dark rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ km_critico_label }}</div>
+            <div class="mt-1 text-xs text-slate-500 font-medium">
+                {{ km_critico_count_fmt }} ocorrências no mesmo quilômetro
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- GRADE COM OS 2 GRÁFICOS ANALÍTICOS LOCAIS -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+    <!-- Gráfico 1: Causas Principais no Município -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-pmpb-red"></span>
+                    Causas Principais — {{ selected_municipio|title }}
+                </h3>
+                <p class="text-xs text-slate-500">Fatores periciais que mais geram acidentes no município</p>
+            </div>
+            <span class="px-2 py-0.5 text-[10px] font-semibold bg-red-50 text-pmpb-red rounded border border-red-200">
+                Fator Causal
+            </span>
+        </div>
+        <div class="w-full overflow-hidden">
+            {{ chart_causas_muni|safe }}
+        </div>
+    </div>
+
+    <!-- Gráfico 2: KMs Críticos no Município -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-pmpb-black"></span>
+                    Quilômetros mais Perigosos
+                </h3>
+                <p class="text-xs text-slate-500">Pontos da rodovia que exigem fiscalização com viatura base</p>
+            </div>
+            <span class="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-700 rounded border border-slate-200">
+                Alocação Tática
+            </span>
+        </div>
+        <div class="w-full overflow-hidden">
+            {{ chart_kms_muni|safe }}
+        </div>
+    </div>
+</section>
+
+<!-- GRÁFICO 3: SÉRIE TEMPORAL MENSAL DO MUNICÍPIO -->
+<section class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 mb-8">
+    <div class="flex items-center justify-between pb-3 mb-2 border-b border-slate-100">
+        <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-pmpb-red"></span>
+                Evolução Temporal no Município (Jan–Set 2026)
+            </h3>
+            <p class="text-xs text-slate-500">Tendência histórica de sinistros mês a mês na circunscrição municipal</p>
+        </div>
+        <span class="px-2.5 py-1 text-xs font-semibold bg-slate-100 text-slate-700 rounded border border-slate-200">
+            Série Histórica
+        </span>
+    </div>
+    <div class="w-full overflow-hidden">
+        {{ chart_temporal_muni|safe }}
+    </div>
+</section>
+
+<!-- TABELA COM AS 5 OCORRÊNCIAS MAIS GRAVES NO MUNICÍPIO -->
+<section class="bg-white rounded-xl shadow-sm border border-slate-200/90 overflow-hidden mb-8">
+    <div class="px-6 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-gradient-to-r from-slate-50 to-white">
+        <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-pmpb-red" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
+                Ocorrências de Maior Gravidade em {{ selected_municipio|title }}
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+                Casos com maior número de vítimas fatais e feridos registrados pelos laudos periciais
+            </p>
+        </div>
+        <span class="self-start sm:self-auto text-xs font-semibold px-3 py-1 bg-red-50 text-pmpb-red rounded-lg border border-red-200">
+            Top Ocorrências Críticas
+        </span>
+    </div>
+
+    <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left text-sm text-slate-700">
+            <thead class="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                <tr>
+                    <th scope="col" class="py-3 px-4">Data</th>
+                    <th scope="col" class="py-3 px-4">Rodovia / KM</th>
+                    <th scope="col" class="py-3 px-4">Tipo do Sinistro</th>
+                    <th scope="col" class="py-3 px-4">Causa Apontada</th>
+                    <th scope="col" class="py-3 px-4 text-center">Envolvidos</th>
+                    <th scope="col" class="py-3 px-4 text-right">Feridos</th>
+                    <th scope="col" class="py-3 px-4 text-right text-pmpb-red">Óbitos</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 font-normal">
+                {% for oc in top_ocorrencias_graves %}
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3.5 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">
+                            {{ oc.data }}
+                        </td>
+                        <td class="py-3.5 px-4 font-bold text-xs text-slate-900 whitespace-nowrap">
+                            {{ oc.br_km }}
+                        </td>
+                        <td class="py-3.5 px-4 font-semibold text-slate-800">
+                            {{ oc.tipo }}
+                        </td>
+                        <td class="py-3.5 px-4 text-xs text-slate-600">
+                            {{ oc.causa }}
+                        </td>
+                        <td class="py-3.5 px-4 text-center text-xs font-semibold text-slate-700">
+                            {{ oc.pessoas }}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-medium text-amber-700">
+                            {{ oc.feridos }}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-bold text-pmpb-red">
+                            {{ oc.mortos }}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400 text-sm">
+                            Nenhum registro encontrado para este município com os filtros atuais.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,292 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Análise Geográfica e Rodovias — PMPB / APMCB{% endblock %}
+
+{% block content %}
+<!-- BARRA DE FILTROS COMBINADOS (UF E RODOVIA BR) -->
+<section class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 sm:p-6 mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-red-50 text-pmpb-red rounded-xl">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Filtros de Localização e Infraestrutura</h2>
+                <p class="text-xs text-slate-500">Cruze dados por Unidade Federativa e Rodovia Federal (BR) para análises espaciais aprofundadas.</p>
+            </div>
+        </div>
+
+        <div class="text-xs text-slate-600 font-semibold bg-slate-50 px-3.5 py-1.5 rounded-lg border border-slate-200/70 inline-flex items-center gap-2 self-start sm:self-auto">
+            <span class="inline-block w-2 h-2 rounded-full bg-pmpb-red"></span>
+            <span>Total na Seleção: <strong class="text-slate-900">{{ kpi_total_acidentes }}</strong></span>
+        </div>
+    </div>
+
+    <form method="GET" action="{% url 'dashboard:geografico' %}" class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <!-- Filtro UF -->
+        <div class="md:col-span-5">
+            <label for="uf" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                Unidade Federativa (UF)
+            </label>
+            <div class="relative">
+                <select id="uf" name="uf" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-pmpb-red focus:border-pmpb-red transition-colors shadow-sm appearance-none cursor-pointer">
+                    {% for uf_option in ufs %}
+                        <option value="{{ uf_option }}" {% if uf_option == selected_uf %}selected{% endif %}>
+                            {% if uf_option == 'Todos' %}Todos os Estados{% else %}{{ uf_option }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtro Rodovia BR -->
+        <div class="md:col-span-4">
+            <label for="br" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                Rodovia Federal (BR)
+            </label>
+            <div class="relative">
+                <select id="br" name="br" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 font-medium focus:ring-2 focus:ring-pmpb-red focus:border-pmpb-red transition-colors shadow-sm appearance-none cursor-pointer">
+                    {% for br_option in brs %}
+                        <option value="{{ br_option }}" {% if br_option == selected_br %}selected{% endif %}>
+                            {% if br_option == 'Todos' %}Todas as Rodovias BR{% else %}{{ br_option }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="md:col-span-3 flex items-center gap-2">
+            <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-pmpb-red hover:bg-red-700 text-white text-sm font-semibold py-2.5 px-4 rounded-lg shadow-sm transition-colors duration-150">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                Aplicar Filtros
+            </button>
+            {% if selected_uf != 'Todos' or selected_br != 'Todos' %}
+                <a href="{% url 'dashboard:geografico' %}" class="inline-flex items-center justify-center p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-300 transition-colors duration-150" title="Limpar Filtros">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<!-- 4 CARTÕES DE KPIS FOCADOS EM LOCALIDADE -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+    <!-- KPI 1: UF Mais Crítica -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-red p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">UF Mais Crítica</span>
+            <span class="p-2 bg-red-50 text-pmpb-red rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ top_uf }}</div>
+            <div class="mt-1 flex items-center text-xs text-slate-500 font-medium">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-pmpb-red mr-1.5"></span>
+                {{ top_uf_count }} acidentes registrados
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 2: Rodovia Líder em Ocorrências -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-black p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Rodovia Mais Crítica</span>
+            <span class="p-2 bg-slate-100 text-pmpb-black rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ top_br_label }}</div>
+            <div class="mt-1 flex items-center text-xs text-pmpb-black font-semibold">
+                <span>{{ top_br_count }} ocorrências na rodovia</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 3: Município Líder -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-gold p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Município Líder</span>
+            <span class="p-2 bg-amber-50 text-pmpb-gold rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-2xl font-extrabold text-slate-900 tracking-tight truncate" title="{{ top_muni }}">{{ top_muni }}</div>
+            <div class="mt-1 flex items-center text-xs text-slate-500 font-medium">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-pmpb-gold mr-1.5"></span>
+                {{ top_muni_count }} acidentes municipais
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI 4: Total de Acidentes e Óbitos no Filtro -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 border-t-4 border-t-pmpb-red p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total na Seleção</span>
+            <span class="p-2 bg-red-50 text-pmpb-red rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </span>
+        </div>
+        <div class="mt-4">
+            <div class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ kpi_total_acidentes }}</div>
+            <div class="mt-1 text-xs text-pmpb-red font-semibold">
+                {{ kpi_total_mortos }} óbitos • {{ kpi_total_feridos }} feridos
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- GRADE COM OS 2 GRÁFICOS (TOP LOCALIDADES + TOP RODOVIAS) -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+    <!-- Gráfico 1: Top Estados / Municípios -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-pmpb-red"></span>
+                    Concentração por Localidade
+                </h3>
+                <p class="text-xs text-slate-500">Volume comparativo entre as regiões com maior número de acidentes</p>
+            </div>
+            <span class="px-2 py-0.5 text-[10px] font-semibold bg-red-50 text-pmpb-red rounded border border-red-200">
+                Ranking Regional
+            </span>
+        </div>
+        <div class="w-full overflow-hidden">
+            {{ chart_localidades|safe }}
+        </div>
+    </div>
+
+    <!-- Gráfico 2: Top Rodovias Federais -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/90 p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-pmpb-black"></span>
+                    Rodovias Federais com Mais Ocorrências
+                </h3>
+                <p class="text-xs text-slate-500">Trechos rodoviários federais sob maior demanda de fiscalização</p>
+            </div>
+            <span class="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-700 rounded border border-slate-200">
+                Top 10 Rodovias
+            </span>
+        </div>
+        <div class="w-full overflow-hidden">
+            {{ chart_rodovias|safe }}
+        </div>
+    </div>
+</section>
+
+<!-- TABELA DETALHADA: 15 TRECHOS/MUNICÍPIOS MAIS CRÍTICOS -->
+<section class="bg-white rounded-xl shadow-sm border border-slate-200/90 overflow-hidden mb-8">
+    <div class="px-6 py-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-pmpb-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                </svg>
+                Top 15 Municípios e Trechos Rodoviários Críticos
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+                Localidades ordenadas por volume de ocorrências e severidade de vítimas
+            </p>
+        </div>
+        <span class="self-start sm:self-auto text-xs font-semibold px-3 py-1 bg-slate-100 text-slate-700 rounded-lg border border-slate-200">
+            Top 15 Trechos
+        </span>
+    </div>
+
+    <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-left text-sm text-slate-700">
+            <thead class="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                <tr>
+                    <th scope="col" class="py-3 px-4 text-center w-12">#</th>
+                    <th scope="col" class="py-3 px-4">Município</th>
+                    <th scope="col" class="py-3 px-4 text-center">UF</th>
+                    <th scope="col" class="py-3 px-4 text-center">Rodovia (BR)</th>
+                    <th scope="col" class="py-3 px-4 text-right">Acidentes</th>
+                    <th scope="col" class="py-3 px-4 text-right">Feridos</th>
+                    <th scope="col" class="py-3 px-4 text-right text-amber-700">Graves</th>
+                    <th scope="col" class="py-3 px-4 text-right text-pmpb-red">Óbitos</th>
+                    <th scope="col" class="py-3 px-4 text-right">Letalidade</th>
+                    <th scope="col" class="py-3 px-4 text-center">Classificação</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 font-normal">
+                {% for item in tabela_criticos %}
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3.5 px-4 text-center font-bold text-xs text-slate-400">
+                            {{ item.posicao }}
+                        </td>
+                        <td class="py-3.5 px-4 font-semibold text-slate-900">
+                            {{ item.municipio }}
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="inline-block px-2 py-0.5 text-xs font-bold bg-slate-100 text-slate-800 rounded border border-slate-200">
+                                {{ item.uf }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-center text-xs font-mono font-medium text-slate-600">
+                            {{ item.br_frequente }}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-bold text-slate-900">
+                            {{ item.acidentes }}
+                        </td>
+                        <td class="py-3.5 px-4 text-right text-slate-700">
+                            {{ item.feridos }}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-medium text-amber-600">
+                            {{ item.feridos_graves }}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-bold text-pmpb-red">
+                            {{ item.mortos }}
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-slate-800">
+                            {{ item.letalidade }}
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="inline-block px-2.5 py-0.5 text-[11px] font-bold rounded-full border {{ item.severidade_cor }}">
+                                {{ item.severidade_label }}
+                            </span>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="10" class="py-8 text-center text-slate-400 text-sm">
+                            Nenhum registro encontrado para a combinação geográfica selecionada.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

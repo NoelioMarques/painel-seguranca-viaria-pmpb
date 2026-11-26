@@ -1,0 +1,23 @@
+# Ambiente Virtual Python
+venv/
+env/
+.venv/
+
+# Byte-code / cache do Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Banco de dados local SQLite
+*.sqlite3
+db.sqlite3
+
+# Arquivos de log e temporários
+*.log
+*.tmp
+*Zone.Identifier*
+.DS_Store
+
+# Variáveis de ambiente
+.env
